@@ -1,0 +1,132 @@
+# ChatForge
+
+A macOS app for browsing your **Claude Code** and **Codex** chats and making copies of them: same history, new ID.
+The copy can stay in the same place or go to another account/profile, and the original chat is never modified.
+
+**Why?** Talk a topic through until the agent has built up useful context, then branch it into several follow-up
+tasks, each in its own chat that starts from that shared history — even under a different account or provider.
+
+<!-- TODO: add a screenshot, e.g. ![ChatForge](docs/screenshot.png) -->
+
+> [!WARNING]
+> ChatForge is an unofficial tool, not affiliated with or endorsed by Anthropic or OpenAI.
+> It reads and writes the internal storage of Claude Code and Codex, which can change between versions.
+> **Back up your `~/.claude*` / `~/.codex*` folders before using it.**
+
+## Install
+
+Requires macOS 14 or later.
+
+### Download
+
+1. Download `ChatForge-<version>.dmg` from [Releases](../../releases).
+2. Open it and drag **ChatForge** to **Applications**.
+3. The app isn't notarized by Apple, so macOS blocks the first launch. Open it once, then go to
+   **System Settings → Privacy & Security** and click **Open Anyway**. Alternatively:
+
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/ChatForge.app
+   ```
+
+### Build from source
+
+Requires the Swift toolchain (Xcode or the Command Line Tools):
+
+```sh
+./build.sh
+cp -R build/ChatForge.app /Applications/
+```
+
+## Concepts
+
+A **home** is the folder where a tool keeps its chats:
+
+| Tool | Default home | Other homes |
+|---|---|---|
+| Claude Code | `~/.claude` | any `~/.claude*` folder, or the one in `$CLAUDE_CONFIG_DIR` |
+| Codex | `~/.codex` | any `~/.codex*` folder (e.g. `~/.codex_personal`), or the one in `$CODEX_HOME` |
+
+If you use separate homes for separate accounts or providers, ChatForge can copy a chat from one to another.
+Copies stay within the same tool: a Claude chat can't be turned into a Codex chat.
+
+## Usage
+
+1. **Pick a home** in the sidebar. Homes are found automatically; use **Add Home** for a folder elsewhere.
+2. **Find the chat.** Search by title, folder, first prompt, or any part of the ID (with or without dashes).
+   While searching, the sidebar shows how many matches each home has.
+3. **Copy it** with **Copy / Fork…** (⌘D). Choose the target home, a title, the working directory and how many
+   copies to make.
+4. **Continue the copy.** You get a ready-to-run command such as
+   `cd ~/code/app && CODEX_HOME=~/.codex_personal codex resume <new-id>`. **Open in Terminal** runs it for you.
+
+The detail view also shows the transcript (200 messages at a time, oldest or newest first) and lets you **Rename…**
+a chat, which is the only action that changes an existing chat.
+
+### Command line
+
+The app binary also works without a window:
+
+```sh
+alias chatforge=/Applications/ChatForge.app/Contents/MacOS/ChatForge
+
+chatforge homes                       # list detected homes
+chatforge list ~/.codex               # list chats: id, folder, title
+chatforge fork ~/.codex <id> --to ~/.codex_personal --title "New task" [--cwd <dir>] [--strip-reasoning]
+```
+
+## What a copy contains
+
+**Claude Code** — `projects/<encoded-cwd>/<id>.jsonl` is written with a new UUID (every `sessionId` is replaced) and a
+`custom-title` record is appended. The companion `<id>/` folder (subagents, tool results) and `file-history/<id>/`
+are copied too. If the working directory changes, the `cwd` fields are updated and the file goes to that project's folder.
+
+**Codex** — the rollout file is written under `sessions/YYYY/MM/DD/` with a new UUIDv7, the `threads` row in
+`state_5.sqlite` is cloned from the source (Codex rebuilds its history index on first open), and the name is added to
+`session_index.jsonl`. When the target home uses a different provider (e.g. `openai` → `openrouter`), the provider and
+model are taken from the target's `config.toml`, and encrypted reasoning items, which another provider can't decrypt,
+are removed by default.
+
+> [!NOTE]
+> ChatForge itself never sends anything over the network; it only copies files on your Mac. But when you continue a
+> copied chat under another account or provider, its **entire history is sent to that account/provider**. Check that
+> this is allowed before moving chats that contain work, client or other confidential data.
+
+### Limitations
+
+- Only the chat (session/thread) ID changes; message and turn IDs inside the history are kept.
+- Codex subagent threads aren't copied; references to them in the copy still point at the originals.
+- The storage formats are internal to Claude Code and Codex; a new version of either may break ChatForge.
+
+## Development
+
+```sh
+swift build          # debug build
+swift test           # unit + end-to-end tests (use temporary homes, never your real ones)
+VERSION=1.2.0 UNIVERSAL=1 ./build.sh && scripts/make-dmg.sh 1.2.0   # same DMG as a release
+```
+
+```
+Sources/ChatForge/
+  ClaudeStore.swift   Claude Code sessions: listing, transcript, fork, rename
+  CodexStore.swift    Codex threads: listing, transcript, fork, rename
+  Models.swift        shared types, home discovery, JSONL helpers
+  SQLite.swift        minimal SQLite wrapper
+  AppModel.swift      app state and search
+  Views.swift         SwiftUI interface
+  CLI.swift           command-line interface
+Tests/ChatForgeTests/ tests
+scripts/              make-icon.swift (renders the icon), make-dmg.sh (packs the DMG)
+build.sh              builds and ad-hoc signs build/ChatForge.app (env: VERSION, BUILD_NUMBER, UNIVERSAL)
+```
+
+### Releasing
+
+Run the **Release** workflow from the repository's **Actions** tab (**Run workflow**) and enter the branch, tag or
+commit to build and the version number. It runs the tests, builds a universal (Apple Silicon + Intel) app, packs it
+into a DMG and publishes it as release `v<version>` with generated notes and a SHA-256 checksum.
+
+If you publish builds of your own fork, change `CFBundleIdentifier` in `build.sh` to your own ID.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or commit SHA to build"
+        required: true
+        default: main
+      version:
+        description: "Version without the v prefix (e.g. 1.2.0); the release tag becomes v<version>"
+        required: true
+      prerelease:
+        description: "Mark as pre-release"
+        type: boolean
+        default: false
+      draft:
+        description: "Create as draft (publish it by hand later)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      TAG: v${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Validate version
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Invalid version '$VERSION' (expected e.g. 1.2.0 or 1.2.0-beta.1)"; exit 1
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists"; exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Resolve commit
+        id: commit
+        run: |
+          SHA=$(git rev-parse HEAD)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          # If the tag already exists it must point at the commit being built.
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            TAG_SHA=$(git rev-parse "$TAG^{commit}")
+            if [[ "$TAG_SHA" != "$SHA" ]]; then
+              echo "::error::Tag $TAG exists at $TAG_SHA, but ref '${{ inputs.ref }}' is $SHA"; exit 1
+            fi
+          fi
+
+      - name: Test
+        run: swift test
+
+      - name: Build app (universal)
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          UNIVERSAL: "1"
+        run: ./build.sh
+
+      - name: Make DMG
+        run: |
+          chmod +x scripts/make-dmg.sh
+          scripts/make-dmg.sh "$VERSION"
+          lipo -archs build/ChatForge.app/Contents/MacOS/ChatForge
+
+      - name: Create GitHub release
+        run: |
+          FLAGS=()
+          [[ "${{ inputs.prerelease }}" == "true" ]] && FLAGS+=(--prerelease)
+          [[ "${{ inputs.draft }}" == "true" ]] && FLAGS+=(--draft)
+          gh release create "$TAG" \
+            "build/ChatForge-$VERSION.dmg" \
+            "build/ChatForge-$VERSION.dmg.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "${{ steps.commit.outputs.sha }}" \
+            --title "ChatForge $VERSION" \
+            --generate-notes \
+            "${FLAGS[@]}"
