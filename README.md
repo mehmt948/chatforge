@@ -19,14 +19,33 @@ Requires macOS 14 or later.
 
 ### Download
 
-1. Download `ChatForge-<version>.dmg` from [Releases](../../releases).
-2. Open it and drag **ChatForge** to **Applications**.
-3. The app isn't notarized by Apple, so macOS blocks the first launch. Open it once, then go to
-   **System Settings → Privacy & Security** and click **Open Anyway**. Alternatively:
+Download `ChatForge-<version>.dmg` from [Releases](../../releases).
+
+ChatForge isn't notarized by Apple, so macOS blocks downloaded copies with
+*"Apple could not verify … is free of malware that may harm your Mac or compromise your privacy."*
+Use **one** of the two options below.
+
+**Option 1: System Settings**
+
+1. Double-click the DMG. When the warning appears, click **Done**.
+2. Open **System Settings → Privacy & Security**, scroll down to the message about `ChatForge-<version>.dmg`
+   and click **Open Anyway**. Confirm with your password or Touch ID; the DMG opens.
+3. Drag **ChatForge** to **Applications**.
+4. Open ChatForge from Applications. The same warning appears for the app; click **Done**.
+5. Go back to **System Settings → Privacy & Security** and click **Open Anyway** for ChatForge, then confirm.
+   From now on the app opens normally.
+
+**Option 2: Terminal**
+
+1. Before opening the DMG, remove the download flag:
 
    ```sh
-   xattr -dr com.apple.quarantine /Applications/ChatForge.app
+   xattr -d com.apple.quarantine ~/Downloads/ChatForge-*.dmg
    ```
+
+2. Open the DMG and drag **ChatForge** to **Applications**. Both the DMG and the app now open without a warning.
+
+You can check the download against the `.sha256` file attached to the release with `shasum -a 256 ChatForge-*.dmg`.
 
 ### Build from source
 
