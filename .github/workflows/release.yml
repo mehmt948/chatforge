@@ -89,3 +89,27 @@ jobs:
             --title "ChatForge $VERSION" \
             --generate-notes \
             "${FLAGS[@]}"
+
+      # Needs the repo secret HOMEBREW_TAP_TOKEN: a fine-grained token with Contents read/write on <owner>/homebrew-tap.
+      - name: Update Homebrew cask
+        if: ${{ !inputs.prerelease && !inputs.draft }}
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          TAP_REPO: ${{ github.repository_owner }}/homebrew-tap
+          REPO: ${{ github.repository }}
+        run: |
+          if [[ -z "$TAP_TOKEN" ]]; then
+            echo "::warning::HOMEBREW_TAP_TOKEN is not set; skipping the cask update"; exit 0
+          fi
+          SHA256=$(cut -d' ' -f1 "build/ChatForge-$VERSION.dmg.sha256")
+          git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/${TAP_REPO}.git" "$RUNNER_TEMP/tap"
+          mkdir -p "$RUNNER_TEMP/tap/Casks"
+          chmod +x scripts/make-cask.sh
+          scripts/make-cask.sh "$VERSION" "$SHA256" > "$RUNNER_TEMP/tap/Casks/chatforge.rb"
+          cd "$RUNNER_TEMP/tap"
+          git add Casks/chatforge.rb
+          if git diff --cached --quiet; then echo "Cask already up to date"; exit 0; fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "chatforge $VERSION"
+          git push
