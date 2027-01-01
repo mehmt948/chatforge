@@ -72,6 +72,18 @@ final class ForkTests: XCTestCase {
         XCTAssertEqual(t.map(\.text), ["Hello Claude", "Hi!", "Bash"])
     }
 
+    func testTranscriptIDsAreStableAcrossRefreshes() throws {
+        let (home, file) = try makeClaudeHome()
+        let s = try XCTUnwrap(ClaudeStore.listSessions(home: home).first)
+        let before = AppModel.parseTranscript(s)
+        XCTAssertEqual(before.map(\.id), [0, 1, 2])
+        try JSONL.append(#"{"type":"user","sessionId":"x","message":{"role":"user","content":"Next"}}"#, to: file)
+        let after = AppModel.parseTranscript(s)
+        // Existing messages keep their ids; only the new one gets a new id.
+        XCTAssertEqual(after.map(\.id), [0, 1, 2, 3])
+        XCTAssertEqual(after.last?.text, "Next")
+    }
+
     func testClaudeForkToOtherHomeWithNewCwd() throws {
         let (home, srcFile) = try makeClaudeHome()
         let original = try Data(contentsOf: srcFile)

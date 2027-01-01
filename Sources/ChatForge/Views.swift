@@ -162,6 +162,10 @@ struct SessionDetail: View {
     @State private var showFork = false
     @State private var renaming = false
     @State private var newTitle = ""
+    /// The message at the top of the visible area; nil before the user scrolls.
+    @State private var scrolledID: Int?
+    /// Seconds between automatic refreshes of the open chat's messages; 0 means off. Applies to every chat.
+    @AppStorage(AutoRefresh.key) private var autoRefresh = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -172,7 +176,6 @@ struct SessionDetail: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
-                        Color.clear.frame(height: 0).id("top")
                         ForEach(model.visibleTranscript) { MessageRow(message: $0) }
                         if model.remainingTranscript > 0 {
                             Button {
@@ -185,11 +188,28 @@ struct SessionDetail: View {
                             .padding(.vertical, 6)
                         }
                     }
+                    .scrollTargetLayout()
                     .padding()
                     .textSelection(.enabled)
                 }
-                .onChange(of: model.newestFirst) { proxy.scrollTo("top", anchor: .top) }
-                .onChange(of: session.id) { proxy.scrollTo("top", anchor: .top) }
+                // Keeps the message being read in place when messages are added above it.
+                .scrollPosition(id: $scrolledID, anchor: .top)
+                .onChange(of: model.visibleTranscript.first?.id) { oldFirst, newFirst in
+                    // Follow new messages at the top only if the user was already looking at the top.
+                    guard let newFirst, scrolledID == nil || scrolledID == oldFirst else { return }
+                    scrolledID = newFirst
+                    proxy.scrollTo(newFirst, anchor: .top)
+                }
+                .onChange(of: model.newestFirst) { scrollToTop(proxy) }
+                .onChange(of: session.id) { scrollToTop(proxy) }
+            }
+        }
+        .task(id: "\(session.id)|\(autoRefresh)") {
+            guard autoRefresh > 0 else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(autoRefresh))
+                guard !Task.isCancelled else { break }
+                model.refreshTranscript(force: false)
             }
         }
         .sheet(isPresented: $showFork) { ForkSheet(source: session) }
@@ -203,6 +223,11 @@ struct SessionDetail: View {
         }
     }
 
+    private func scrollToTop(_ proxy: ScrollViewProxy) {
+        scrolledID = nil
+        if let first = model.visibleTranscript.first?.id { proxy.scrollTo(first, anchor: .top) }
+    }
+
     private var transcriptBar: some View {
         HStack {
             Text(model.isLoadingTranscript
@@ -210,6 +235,22 @@ struct SessionDetail: View {
                  : "\(model.visibleTranscript.count) of \(model.transcript.count) messages")
                 .font(.caption).foregroundStyle(.secondary).monospacedDigit()
             Spacer()
+            Button {
+                model.refreshTranscript(force: true)
+            } label: {
+                Image(systemName: "arrow.clockwise")
+            }
+            .buttonStyle(.borderless)
+            .help("Reload this chat's messages")
+            Picker(selection: $autoRefresh) {
+                ForEach(AutoRefresh.options, id: \.self) { Text(AutoRefresh.label($0)).tag($0) }
+            } label: {
+                Image(systemName: "timer")
+            }
+            .pickerStyle(.menu)
+            .fixedSize()
+            .help("Reload the open chat's messages automatically")
+            Spacer().frame(width: 16)
             Button {
                 model.toggleTranscriptOrder()
             } label: {

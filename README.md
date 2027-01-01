@@ -85,10 +85,22 @@ Copies stay within the same tool: a Claude chat can't be turned into a Codex cha
 3. **Copy it** with **Copy / Fork…** (⌘D). Choose the target home, a title, the working directory and how many
    copies to make.
 4. **Continue the copy.** You get a ready-to-run command such as
-   `cd ~/code/app && CODEX_HOME=~/.codex_personal codex resume <new-id>`. **Open in Terminal** runs it for you.
+   `cd ~/code/app && CODEX_HOME=~/.codex_personal codex resume <new-id>`. **Open in Terminal** runs it in the
+   terminal chosen in Settings.
 
 The detail view also shows the transcript (200 messages at a time, oldest or newest first) and lets you **Rename…**
 a chat, which is the only action that changes an existing chat.
+
+- **Refresh** — ⟳ above the transcript reloads the open chat's messages. The ⏱ menu refreshes them automatically
+  (Off, or every 2–60 seconds); the choice applies to every chat and is remembered. Only the open chat is checked,
+  and its file is read again only when it has changed. New messages don't move what you're reading: with
+  **Newest first** the view follows them only if you're already at the top; with **Oldest first** they're added at
+  the end.
+- **Resume commands** — right-click a chat in the list for **Copy ID**, **Copy Resume Command** (with `cd` into the
+  chat's folder) or **Copy Resume Command (Raw)** (without `cd`; the `CLAUDE_CONFIG_DIR` / `CODEX_HOME` prefix is kept
+  for homes other than the default).
+- **Settings** (⌘,) — **Terminal**: the app **Open in Terminal** uses. Terminal, iTerm2, Ghostty and Warp are
+  offered when installed.
 
 ### Command line
 
@@ -140,6 +152,7 @@ Sources/ChatForge/
   Models.swift        shared types, home discovery, JSONL helpers
   SQLite.swift        minimal SQLite wrapper
   AppModel.swift      app state and search
+  Terminal.swift      terminal choice, Open in Terminal, Settings window
   Views.swift         SwiftUI interface
   CLI.swift           command-line interface
 Tests/ChatForgeTests/ tests
