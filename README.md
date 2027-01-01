@@ -6,7 +6,7 @@ The copy can stay in the same place or go to another account/profile, and the or
 **Why?** Talk a topic through until the agent has built up useful context, then branch it into several follow-up
 tasks, each in its own chat that starts from that shared history — even under a different account or provider.
 
-<!-- TODO: add a screenshot, e.g. ![ChatForge](docs/screenshot.png) -->
+![ChatForge: chats from several Claude Code and Codex homes, with the transcript of the selected chat](docs/screenshot.png)
 
 > [!WARNING]
 > ChatForge is an unofficial tool, not affiliated with or endorsed by Anthropic or OpenAI.
@@ -84,6 +84,9 @@ Copies stay within the same tool: a Claude chat can't be turned into a Codex cha
    While searching, the sidebar shows how many matches each home has.
 3. **Copy it** with **Copy / Fork…** (⌘D). Choose the target home, a title, the working directory and how many
    copies to make.
+
+   ![The Copy Chat sheet: copying a Codex chat to another home](docs/screenshot_copy.png)
+
 4. **Continue the copy.** You get a ready-to-run command such as
    `cd ~/code/app && CODEX_HOME=~/.codex_personal codex resume <new-id>`. **Open in Terminal** runs it in the
    terminal chosen in Settings.
