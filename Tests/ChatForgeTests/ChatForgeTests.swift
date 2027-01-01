@@ -26,6 +26,8 @@ final class ChatForgeTests: XCTestCase {
         let home = Home(tool: .codex, path: "/tmp/.codex_personal")
         XCTAssertEqual(ResumeCommand.make(tool: .codex, home: home, cwd: "/tmp/a b", id: "abc"),
                        "cd '/tmp/a b' && CODEX_HOME=/tmp/.codex_personal codex resume abc")
+        XCTAssertEqual(ResumeCommand.raw(tool: .codex, id: "abc"), "codex resume abc")
+        XCTAssertEqual(ResumeCommand.raw(tool: .claude, id: "abc"), "claude --resume abc")
     }
 
     func testConfigValueReadsTopLevelOnly() throws {
