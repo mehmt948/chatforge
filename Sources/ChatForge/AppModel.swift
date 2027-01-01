@@ -184,17 +184,4 @@ final class AppModel: ObservableObject {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
     }
-
-    /// Opens Terminal and runs the given command via a throwaway .command script.
-    static func openInTerminal(_ command: String) {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("chatforge-\(UUID().uuidString.prefix(8)).command")
-        let script = "#!/bin/zsh -l\nrm -f \(ResumeCommand.shellQuote(url.path))\n\(command)\n"
-        do {
-            try script.write(to: url, atomically: true, encoding: .utf8)
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
-            NSWorkspace.shared.open(url)
-        } catch {
-            copy(command)
-        }
-    }
 }
