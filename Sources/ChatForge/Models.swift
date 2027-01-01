@@ -114,8 +114,13 @@ enum ResumeCommand {
         var parts: [String] = []
         if !cwd.isEmpty { parts.append("cd \(shellQuote(cwd)) &&") }
         if !home.isDefault { parts.append("\(tool.envVar)=\(shellQuote(home.path))") }
-        parts.append(tool == .claude ? "claude --resume \(id)" : "codex resume \(id)")
+        parts.append(raw(tool: tool, id: id))
         return parts.joined(separator: " ")
+    }
+
+    /// Just the resume call, without `cd` or the home environment variable.
+    static func raw(tool: Tool, id: String) -> String {
+        tool == .claude ? "claude --resume \(id)" : "codex resume \(id)"
     }
 
     static func shellQuote(_ s: String) -> String {

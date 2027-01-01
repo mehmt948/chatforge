@@ -134,6 +134,7 @@ struct SessionList: View {
                 Button("Copy Resume Command") {
                     AppModel.copy(ResumeCommand.make(tool: s.tool, home: s.home, cwd: s.cwd, id: s.id))
                 }
+                Button("Copy Resume Command (Raw)") { AppModel.copy(ResumeCommand.raw(tool: s.tool, id: s.id)) }
             }
         }
         .overlay {
