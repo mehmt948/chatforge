@@ -18,6 +18,7 @@ struct ChatForgeApp: App {
                 Button("Reload") { model.reloadHomes() }.keyboardShortcut("r")
             }
         }
+        Settings { SettingsView() }
     }
 }
 
@@ -243,7 +244,7 @@ struct SessionDetail: View {
                     AppModel.copy(ResumeCommand.make(tool: session.tool, home: session.home, cwd: session.cwd, id: session.id))
                 } label: { Label("Resume Command", systemImage: "doc.on.doc") }
                 Button {
-                    AppModel.openInTerminal(ResumeCommand.make(tool: session.tool, home: session.home, cwd: session.cwd, id: session.id))
+                    TerminalApp.open(ResumeCommand.make(tool: session.tool, home: session.home, cwd: session.cwd, id: session.id))
                 } label: { Label("Open in Terminal", systemImage: "terminal") }
                 Menu {
                     Button("Copy ID") { AppModel.copy(session.id) }
@@ -377,7 +378,7 @@ struct ForkSheet: View {
                                 .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
                             HStack {
                                 Button("Copy Command") { AppModel.copy(r.resumeCommand) }
-                                Button("Open in Terminal") { AppModel.openInTerminal(r.resumeCommand) }
+                                Button("Open in Terminal") { TerminalApp.open(r.resumeCommand) }
                                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([r.fileURL]) }
                             }
                             ForEach(r.notes, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
