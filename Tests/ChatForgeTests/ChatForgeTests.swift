@@ -48,6 +48,16 @@ final class ChatForgeTests: XCTestCase {
         XCTAssertNil(CodexStore.configValue("missing", in: home))
     }
 
+    func testModificationDateSeesLaterWrites() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".jsonl")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data("{}".utf8).write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_000)], ofItemAtPath: url.path)
+        let before = AppModel.modificationDate(url)
+        try JSONL.append("{}", to: url) // the same URL value, as the auto-refresh uses
+        XCTAssertNotEqual(AppModel.modificationDate(url), before)
+    }
+
     func testJSONLAppendStartsOnFreshLine() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".jsonl")
         defer { try? FileManager.default.removeItem(at: url) }

@@ -129,19 +129,54 @@ final class AppModel: ObservableObject {
         transcriptLimit = Self.transcriptPageSize
     }
 
+    /// Modification date of the transcript file when it was last parsed, to skip refreshes when nothing changed.
+    private var transcriptFileDate: Date?
+    private var isRefreshingTranscript = false
+
     func loadTranscript() {
         transcriptLimit = Self.transcriptPageSize
         transcript = []
+        transcriptFileDate = nil
         guard let s = selectedSession else { isLoadingTranscript = false; return }
         isLoadingTranscript = true
         Task.detached {
-            let t = s.tool == .claude ? ClaudeStore.transcript(s) : CodexStore.transcript(s)
+            let date = Self.modificationDate(s.fileURL)
+            let t = Self.parseTranscript(s)
             await MainActor.run {
                 guard self.selectedSessionID == s.id else { return }
                 self.transcript = t
+                self.transcriptFileDate = date
                 self.isLoadingTranscript = false
             }
         }
+    }
+
+    /// Re-reads the selected chat's messages, keeping the current page. Unless `force` is set,
+    /// the file is only parsed again when it has changed since the last read.
+    func refreshTranscript(force: Bool) {
+        guard let s = selectedSession, !isLoadingTranscript, !isRefreshingTranscript else { return }
+        let known = transcriptFileDate
+        isRefreshingTranscript = true
+        Task.detached {
+            let date = Self.modificationDate(s.fileURL)
+            let t = (force || date != known) ? Self.parseTranscript(s) : nil
+            await MainActor.run {
+                self.isRefreshingTranscript = false
+                guard let t, self.selectedSessionID == s.id else { return }
+                self.transcript = t
+                self.transcriptFileDate = date
+            }
+        }
+    }
+
+    nonisolated static func parseTranscript(_ s: ChatSession) -> [TranscriptMessage] {
+        let messages = s.tool == .claude ? ClaudeStore.transcript(s) : CodexStore.transcript(s)
+        return messages.enumerated().map { i, m in var m = m; m.id = i; return m }
+    }
+
+    /// Read from the file system each time: URL.resourceValues caches the date and would miss later writes.
+    nonisolated static func modificationDate(_ url: URL) -> Date? {
+        try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
     }
 
     // MARK: Actions

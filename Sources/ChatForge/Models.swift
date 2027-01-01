@@ -62,6 +62,13 @@ enum HomeDiscovery {
     }
 }
 
+enum AutoRefresh {
+    /// UserDefaults key for the interval (seconds, 0 = off), shared by all chats.
+    static let key = "transcriptAutoRefresh"
+    static let options = [0, 2, 5, 10, 20, 30, 60]
+    static func label(_ seconds: Int) -> String { seconds == 0 ? "Off" : "Every \(seconds)s" }
+}
+
 struct ChatSession: Identifiable, Hashable {
     let id: String
     let home: Home
@@ -77,7 +84,8 @@ struct ChatSession: Identifiable, Hashable {
 }
 
 struct TranscriptMessage: Identifiable {
-    let id = UUID()
+    /// Position in the chat (0 = oldest). Stable across refreshes, so SwiftUI keeps rows and the scroll position.
+    var id = 0
     let role: Role
     let text: String
 
