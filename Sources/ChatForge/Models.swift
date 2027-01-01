@@ -111,16 +111,14 @@ enum ForkError: LocalizedError {
 
 enum ResumeCommand {
     static func make(tool: Tool, home: Home, cwd: String, id: String) -> String {
-        var parts: [String] = []
-        if !cwd.isEmpty { parts.append("cd \(shellQuote(cwd)) &&") }
-        if !home.isDefault { parts.append("\(tool.envVar)=\(shellQuote(home.path))") }
-        parts.append(raw(tool: tool, id: id))
-        return parts.joined(separator: " ")
+        let command = raw(tool: tool, home: home, id: id)
+        return cwd.isEmpty ? command : "cd \(shellQuote(cwd)) && \(command)"
     }
 
-    /// Just the resume call, without `cd` or the home environment variable.
-    static func raw(tool: Tool, id: String) -> String {
-        tool == .claude ? "claude --resume \(id)" : "codex resume \(id)"
+    /// The resume call without `cd`; keeps the home's environment variable when it isn't the default home.
+    static func raw(tool: Tool, home: Home, id: String) -> String {
+        let command = tool == .claude ? "claude --resume \(id)" : "codex resume \(id)"
+        return home.isDefault ? command : "\(tool.envVar)=\(shellQuote(home.path)) \(command)"
     }
 
     static func shellQuote(_ s: String) -> String {
