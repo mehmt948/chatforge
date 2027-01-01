@@ -9,7 +9,11 @@ final class AppModel: ObservableObject {
     @Published var selectedSessionID: ChatSession.ID?
     @Published var transcript: [TranscriptMessage] = []
     @Published var transcriptLimit = AppModel.transcriptPageSize
-    @Published var newestFirst = false
+    /// Transcript order, shared by all chats and remembered across launches.
+    @Published var newestFirst = UserDefaults.standard.bool(forKey: AppModel.newestFirstKey) {
+        didSet { UserDefaults.standard.set(newestFirst, forKey: Self.newestFirstKey) }
+    }
+    private static let newestFirstKey = "transcriptNewestFirst"
     @Published var search = ""
     @Published var showArchived = false
     @Published var isLoading = false

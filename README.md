@@ -95,7 +95,7 @@ a chat, which is the only action that changes an existing chat.
   (Off, or every 2–60 seconds); the choice applies to every chat and is remembered. Only the open chat is checked,
   and its file is read again only when it has changed. New messages don't move what you're reading: with
   **Newest first** the view follows them only if you're already at the top; with **Oldest first** they're added at
-  the end.
+  the end. The order (Oldest first / Newest first) is also shared by all chats and remembered.
 - **Resume commands** — right-click a chat in the list for **Copy ID**, **Copy Resume Command** (with `cd` into the
   chat's folder) or **Copy Resume Command (Raw)** (without `cd`; the `CLAUDE_CONFIG_DIR` / `CODEX_HOME` prefix is kept
   for homes other than the default).
